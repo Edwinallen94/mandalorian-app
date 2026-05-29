@@ -2,13 +2,82 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Project2026</title>
-    <link rel="stylesheet" href="style.css" />
+    <title>The Mandalorian</title>
+    <script src="https://cdn.tailwindcss.com"></script>
   </head>
-  <body>
-    <h1>Hello, World!</h1>
-    <p>Project 2026</p>
-    <button id="myBtn">Click Me</button>
+  <body class="bg-gray-950 text-white min-h-screen font-sans">
+    <!-- Header -->
+    <header class="bg-gray-900 border-b border-yellow-500 py-6 text-center">
+      <h1 class="text-4xl font-bold text-yellow-400 tracking-widest uppercase">
+        ⚔️ The Mandalorian
+      </h1>
+      <p class="text-gray-400 mt-1 text-sm">This is the Way</p>
+    </header>
+
+    <!-- Search & Add -->
+    <div class="max-w-5xl mx-auto px-4 mt-8 flex flex-col sm:flex-row gap-4">
+      <input
+        id="searchInput"
+        type="text"
+        placeholder="Search characters..."
+        class="flex-1 bg-gray-800 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500"
+      />
+      <button
+        onclick="toggleForm()"
+        class="bg-yellow-500 hover:bg-yellow-400 text-black font-bold px-6 py-2 rounded-lg transition"
+      >
+        + Add Character
+      </button>
+    </div>
+
+    <!-- Add Character Form -->
+    <div
+      id="addForm"
+      class="hidden max-w-5xl mx-auto px-4 mt-6 bg-gray-900 border border-gray-700 rounded-xl p-6"
+    >
+      <h2 class="text-xl font-bold text-yellow-400 mb-4">Add New Character</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <input
+          id="fname"
+          placeholder="Name *"
+          class="bg-gray-800 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500"
+        />
+        <input
+          id="fspecies"
+          placeholder="Species"
+          class="bg-gray-800 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500"
+        />
+        <input
+          id="fhomeworld"
+          placeholder="Homeworld"
+          class="bg-gray-800 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500"
+        />
+        <input
+          id="faffiliation"
+          placeholder="Affiliation"
+          class="bg-gray-800 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500"
+        />
+        <textarea
+          id="fdescription"
+          placeholder="Description"
+          class="bg-gray-800 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500 sm:col-span-2"
+        ></textarea>
+      </div>
+      <button
+        onclick="addCharacter()"
+        class="mt-4 bg-yellow-500 hover:bg-yellow-400 text-black font-bold px-6 py-2 rounded-lg transition"
+      >
+        Save Character
+      </button>
+    </div>
+
+    <!-- Characters Grid -->
+    <main
+      id="characterGrid"
+      class="max-w-5xl mx-auto px-4 mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pb-16"
+    >
+      <!-- Cards injected by JS -->
+    </main>
 
     <script src="script.js"></script>
   </body>
