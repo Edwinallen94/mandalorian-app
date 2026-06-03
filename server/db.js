@@ -1,6 +1,7 @@
 const Database = require("better-sqlite3");
 const db = new Database("mandalorian.db");
 
+// Create the characters table if it doesn't exist
 db.exec(`
   CREATE TABLE IF NOT EXISTS characters (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -13,6 +14,7 @@ db.exec(`
   )
 `);
 
+// Seed some starter characters if the table is empty
 const count = db.prepare("SELECT COUNT(*) as count FROM characters").get();
 if (count.count === 0) {
   const insert = db.prepare(`
@@ -26,7 +28,7 @@ if (count.count === 0) {
     "Aq Vetina",
     "Mandalorian Covert",
     "The Mandalorian bounty hunter known as Mando.",
-    "",
+    "/images/din-djarin.jpg",
   );
   insert.run(
     "Grogu",
@@ -34,7 +36,7 @@ if (count.count === 0) {
     "Coruscant",
     "Jedi Order",
     "A Force-sensitive foundling, formerly known as Baby Yoda.",
-    "",
+    "/images/grogu.jpg",
   );
   insert.run(
     "Bo-Katan Kryze",
@@ -42,7 +44,7 @@ if (count.count === 0) {
     "Mandalore",
     "Nite Owls",
     "Mandalorian warrior and rightful heir to Mandalore.",
-    "",
+    "/images/bo-katan.jpg",
   );
   insert.run(
     "Greef Karga",
@@ -50,7 +52,7 @@ if (count.count === 0) {
     "Unknown",
     "Bounty Hunters Guild",
     "Leader of the Bounty Hunters Guild on Nevarro.",
-    "",
+    "/images/greef-karga.jpg",
   );
   insert.run(
     "Cara Dune",
@@ -58,7 +60,7 @@ if (count.count === 0) {
     "Alderaan",
     "New Republic",
     "Former Rebel shock trooper turned Marshal.",
-    "",
+    "/images/cara-dune.jpg",
   );
 }
 

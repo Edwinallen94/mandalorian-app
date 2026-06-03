@@ -35,7 +35,9 @@
       id="addForm"
       class="hidden max-w-5xl mx-auto px-4 mt-6 bg-gray-900 border border-gray-700 rounded-xl p-6"
     >
-      <h2 class="text-xl font-bold text-yellow-400 mb-4">Add New Character</h2>
+      <h2 id="formTitle" class="text-xl font-bold text-yellow-400 mb-4">
+        Add New Character
+      </h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <input
           id="fname"
@@ -64,6 +66,7 @@
         ></textarea>
       </div>
       <button
+        id="saveBtn"
         onclick="addCharacter()"
         class="mt-4 bg-yellow-500 hover:bg-yellow-400 text-black font-bold px-6 py-2 rounded-lg transition"
       >
@@ -78,6 +81,58 @@
     >
       <!-- Cards injected by JS -->
     </main>
+
+    <!-- Character Detail Modal -->
+    <div
+      id="detailModal"
+      class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+      onclick="closeModalOnBackdrop(event)"
+    >
+      <div
+        class="bg-gray-900 border border-yellow-500 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl"
+      >
+        <div class="relative">
+          <img
+            id="modalImage"
+            alt=""
+            class="w-full h-72 object-cover object-top"
+            onerror="this.style.display='none'"
+          />
+          <button
+            onclick="closeModal()"
+            class="absolute top-3 right-3 bg-black/60 hover:bg-black text-white w-9 h-9 rounded-full text-lg leading-none transition"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="p-6">
+          <h2
+            id="modalName"
+            class="text-3xl font-bold text-yellow-400 tracking-wide"
+          ></h2>
+          <span
+            id="modalAffiliation"
+            class="inline-block mt-2 bg-gray-800 text-yellow-300 text-xs px-3 py-1 rounded-full"
+          ></span>
+          <div class="grid grid-cols-2 gap-4 mt-5 text-sm">
+            <div>
+              <p class="text-gray-500 uppercase text-xs tracking-wider">
+                Species
+              </p>
+              <p id="modalSpecies" class="text-gray-200 mt-1"></p>
+            </div>
+            <div>
+              <p class="text-gray-500 uppercase text-xs tracking-wider">
+                Homeworld
+              </p>
+              <p id="modalHomeworld" class="text-gray-200 mt-1"></p>
+            </div>
+          </div>
+          <p id="modalDescription" class="text-gray-300 mt-5 leading-relaxed"></p>
+        </div>
+      </div>
+    </div>
 
     <script src="script.js"></script>
   </body>

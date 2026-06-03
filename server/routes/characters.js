@@ -1,6 +1,59 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../db");
+const fetch = (...args) =>
+  import("node-fetch").then(({ default: fetch }) => fetch(...args));
+
+// Helper: fetch image URL from Wookieepedia by character name
+async function getWookieepediaImage(name) {
+  try {
+    const encoded = encodeURIComponent(name.replace(/ /g, "_"));
+
+    // Try direct page lookup first
+    const directRes = await fetch(
+      `https://starwars.fandom.com/api.php?action=query&prop=pageimages&format=json&pithumbsize=600&titles=${encoded}`,
+      { headers: { "User-Agent": "Mozilla/5.0" } },
+    );
+    const directData = await directRes.json();
+    const directPage = Object.values(directData.query.pages)[0];
+    if (directPage.thumbnail) return directPage.thumbnail.source;
+
+    // Fall back to search to find the right page title
+    const searchRes = await fetch(
+      `https://starwars.fandom.com/api.php?action=query&list=search&srsearch=${encoded}&format=json&srlimit=1`,
+      { headers: { "User-Agent": "Mozilla/5.0" } },
+    );
+    const searchData = await searchRes.json();
+    const results = searchData.query.search;
+    if (!results.length) return "";
+
+    const pageTitle = encodeURIComponent(results[0].title.replace(/ /g, "_"));
+    const imgRes = await fetch(
+      `https://starwars.fandom.com/api.php?action=query&prop=pageimages&format=json&pithumbsize=600&titles=${pageTitle}`,
+      { headers: { "User-Agent": "Mozilla/5.0" } },
+    );
+    const imgData = await imgRes.json();
+    const imgPage = Object.values(imgData.query.pages)[0];
+    return imgPage.thumbnail?.source || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+// Seed images only for characters that have none
+async function seedImages() {
+  const characters = db
+    .prepare("SELECT * FROM characters WHERE image_url = '' OR image_url IS NULL")
+    .all();
+  for (const c of characters) {
+    const image = await getWookieepediaImage(c.name);
+    if (image) {
+      db.prepare("UPDATE characters SET image_url = ? WHERE id = ?").run(image, c.id);
+    }
+  }
+}
+
+seedImages();
 
 // GET all characters
 router.get("/", (req, res) => {
@@ -17,11 +70,12 @@ router.get("/:id", (req, res) => {
   res.json(character);
 });
 
-// POST - add a new character
-router.post("/", (req, res) => {
+// POST - add new character
+router.post("/", async (req, res) => {
   const { name, species, homeworld, affiliation, description, image_url } =
     req.body;
   if (!name) return res.status(400).json({ error: "Name is required" });
+  const image = image_url || (await getWookieepediaImage(name));
   const result = db
     .prepare(
       `
@@ -29,8 +83,34 @@ router.post("/", (req, res) => {
     VALUES (?, ?, ?, ?, ?, ?)
   `,
     )
-    .run(name, species, homeworld, affiliation, description, image_url);
+    .run(name, species, homeworld, affiliation, description, image);
   res.json({ id: result.lastInsertRowid, message: "Character added!" });
+});
+
+// PUT - edit a character
+router.put("/:id", async (req, res) => {
+  const { name, species, homeworld, affiliation, description, image_url } =
+    req.body;
+  const existing = db
+    .prepare("SELECT image_url FROM characters WHERE id = ?")
+    .get(req.params.id);
+  const image =
+    image_url || (await getWookieepediaImage(name)) || existing?.image_url || "";
+  db.prepare(
+    `
+    UPDATE characters SET name=?, species=?, homeworld=?, affiliation=?, description=?, image_url=?
+    WHERE id=?
+  `,
+  ).run(
+    name,
+    species,
+    homeworld,
+    affiliation,
+    description,
+    image,
+    req.params.id,
+  );
+  res.json({ message: "Character updated!" });
 });
 
 // DELETE a character
