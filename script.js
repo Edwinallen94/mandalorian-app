@@ -219,21 +219,29 @@ function showToast(msg) {
 document.addEventListener("DOMContentLoaded", () => {
   fetchCharacters();
 
-  document.getElementById("searchInput").addEventListener("input", (e) => {
-    const query = e.target.value.toLowerCase();
+  function applySearch(query) {
+    const q = query.toLowerCase();
     const filtered = allCharacters.filter(
       (c) =>
-        c.name.toLowerCase().includes(query) ||
-        (c.affiliation && c.affiliation.toLowerCase().includes(query)) ||
-        (c.species && c.species.toLowerCase().includes(query)),
+        c.name.toLowerCase().includes(q) ||
+        (c.affiliation && c.affiliation.toLowerCase().includes(q)) ||
+        (c.species && c.species.toLowerCase().includes(q)) ||
+        (c.homeworld && c.homeworld.toLowerCase().includes(q)),
     );
     renderCards(filtered);
+  }
+
+  document.getElementById("searchInput").addEventListener("input", (e) => {
+    applySearch(e.target.value);
   });
 
   // Pre-filter by homeworld if arriving from galaxy map
   const hw = new URLSearchParams(window.location.search).get("homeworld");
   if (hw) {
     document.getElementById("searchInput").value = hw;
+    // Trigger filter after characters load
+    const origFetch = fetchCharacters;
+    fetchCharacters = async () => { await origFetch(); applySearch(hw); };
   }
 
   // Real-time Socket.io updates

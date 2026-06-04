@@ -17,8 +17,10 @@
       .planet-pin {
         cursor: pointer;
         transition: transform 0.2s;
+        transform-box: fill-box;
+        transform-origin: center;
       }
-      .planet-pin:hover { transform: scale(1.4); }
+      .planet-pin:hover { transform: scale(1.3); }
       .planet-pin circle { filter: drop-shadow(0 0 8px currentColor); }
 
       #tooltip {
