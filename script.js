@@ -3,7 +3,19 @@ let editingId = null;
 let activeChatCharacterId = null;
 let chatHistory = [];
 
+function renderSkeletons() {
+  const grid = document.getElementById("characterGrid");
+  grid.innerHTML = Array(6).fill(`
+    <div class="bg-gray-900 border border-gray-700 rounded-xl p-5 animate-pulse">
+      <div class="w-full h-48 bg-gray-800 rounded-lg mb-4"></div>
+      <div class="h-5 bg-gray-700 rounded w-2/3 mb-3"></div>
+      <div class="h-3 bg-gray-800 rounded w-full mb-2"></div>
+      <div class="h-3 bg-gray-800 rounded w-4/5"></div>
+    </div>`).join("");
+}
+
 async function fetchCharacters() {
+  renderSkeletons();
   const res = await fetch("http://localhost:3000/api/characters");
   allCharacters = await res.json();
   renderCards(allCharacters);
@@ -109,7 +121,7 @@ function closeModalOnBackdrop(event) {
 }
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeModal();
+  if (e.key === "Escape") { closeModal(); cancelDelete(); }
 });
 
 function renderCards(characters) {
@@ -200,12 +212,28 @@ async function addCharacter() {
   fetchCharacters();
 }
 
-async function deleteCharacter(id) {
-  if (!confirm("Delete this character?")) return;
-  await fetch(`http://localhost:3000/api/characters/${id}`, {
+let pendingDeleteId = null;
+
+function deleteCharacter(id) {
+  const c = allCharacters.find((c) => c.id === id);
+  if (!c) return;
+  pendingDeleteId = id;
+  document.getElementById("deleteCharName").textContent = c.name;
+  document.getElementById("deleteModal").classList.remove("hidden");
+}
+
+function cancelDelete() {
+  pendingDeleteId = null;
+  document.getElementById("deleteModal").classList.add("hidden");
+}
+
+async function confirmDelete() {
+  if (!pendingDeleteId) return;
+  document.getElementById("deleteModal").classList.add("hidden");
+  await fetch(`http://localhost:3000/api/characters/${pendingDeleteId}`, {
     method: "DELETE",
   });
-  fetchCharacters();
+  pendingDeleteId = null;
 }
 
 function showToast(msg) {
