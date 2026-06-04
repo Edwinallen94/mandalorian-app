@@ -72,18 +72,16 @@ router.get("/:id", (req, res) => {
 
 // POST - add new character
 router.post("/", async (req, res) => {
-  const { name, species, homeworld, affiliation, description, image_url } =
+  const { name, species, homeworld, affiliation, description, image_url, threat_level } =
     req.body;
   if (!name) return res.status(400).json({ error: "Name is required" });
   const image = image_url || (await getWookieepediaImage(name));
   const result = db
     .prepare(
-      `
-    INSERT INTO characters (name, species, homeworld, affiliation, description, image_url)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `,
+      `INSERT INTO characters (name, species, homeworld, affiliation, description, image_url, threat_level)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(name, species, homeworld, affiliation, description, image);
+    .run(name, species, homeworld, affiliation, description, image, threat_level ?? 5);
   const newChar = db.prepare("SELECT * FROM characters WHERE id = ?").get(result.lastInsertRowid);
   req.io.emit("character:added", newChar);
   res.json({ id: result.lastInsertRowid, message: "Character added!" });
@@ -91,7 +89,7 @@ router.post("/", async (req, res) => {
 
 // PUT - edit a character
 router.put("/:id", async (req, res) => {
-  const { name, species, homeworld, affiliation, description, image_url } =
+  const { name, species, homeworld, affiliation, description, image_url, threat_level } =
     req.body;
   const existing = db
     .prepare("SELECT image_url FROM characters WHERE id = ?")
@@ -99,19 +97,9 @@ router.put("/:id", async (req, res) => {
   const image =
     image_url || (await getWookieepediaImage(name)) || existing?.image_url || "";
   db.prepare(
-    `
-    UPDATE characters SET name=?, species=?, homeworld=?, affiliation=?, description=?, image_url=?
-    WHERE id=?
-  `,
-  ).run(
-    name,
-    species,
-    homeworld,
-    affiliation,
-    description,
-    image,
-    req.params.id,
-  );
+    `UPDATE characters SET name=?, species=?, homeworld=?, affiliation=?, description=?, image_url=?, threat_level=?
+     WHERE id=?`
+  ).run(name, species, homeworld, affiliation, description, image, threat_level ?? 5, req.params.id);
   const updated = db.prepare("SELECT * FROM characters WHERE id = ?").get(req.params.id);
   req.io.emit("character:updated", updated);
   res.json({ message: "Character updated!" });

@@ -71,6 +71,25 @@
           placeholder="Description"
           class="bg-gray-800 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500 sm:col-span-2"
         ></textarea>
+        <div class="sm:col-span-2">
+          <label class="text-gray-400 text-sm flex justify-between mb-1">
+            <span>Threat Level</span>
+            <span id="threatDisplay" class="text-yellow-400 font-bold">5</span>
+          </label>
+          <input
+            id="fthreat"
+            type="range"
+            min="1"
+            max="10"
+            value="5"
+            oninput="document.getElementById('threatDisplay').textContent = this.value"
+            class="w-full accent-yellow-500"
+          />
+          <div class="flex justify-between text-gray-600 text-xs mt-1">
+            <span>1 — Harmless</span>
+            <span>10 — Unstoppable</span>
+          </div>
+        </div>
       </div>
       <button
         id="saveBtn"
@@ -134,6 +153,16 @@
                 Homeworld
               </p>
               <p id="modalHomeworld" class="text-gray-200 mt-1"></p>
+            </div>
+          </div>
+          <!-- Threat level bar -->
+          <div class="mt-5">
+            <div class="flex justify-between items-center mb-1">
+              <p class="text-gray-500 uppercase text-xs tracking-wider">Threat Level</p>
+              <span id="modalThreatValue" class="text-yellow-400 font-bold text-sm"></span>
+            </div>
+            <div class="w-full bg-gray-800 rounded-full h-2">
+              <div id="modalThreatBar" class="h-2 rounded-full transition-all duration-500"></div>
             </div>
           </div>
           <p id="modalDescription" class="text-gray-300 mt-5 leading-relaxed"></p>

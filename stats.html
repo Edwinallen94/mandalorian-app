@@ -56,6 +56,14 @@
       </div>
     </section>
 
+    <!-- Leaderboard -->
+    <section class="max-w-5xl mx-auto px-4 mt-6 pb-6">
+      <div class="bg-gray-900 border border-gray-700 rounded-xl p-6">
+        <h2 class="text-yellow-400 font-bold text-lg mb-4">⚡ Threat Level Leaderboard</h2>
+        <div id="leaderboard" class="flex flex-col gap-3"></div>
+      </div>
+    </section>
+
     <script>
       const GOLD = "#facc15";
       const COLORS = ["#facc15","#f97316","#a78bfa","#34d399","#60a5fa","#fb7185","#e879f9","#fbbf24"];
@@ -116,6 +124,27 @@
           },
         });
       }
+
+      // Leaderboard
+      const chars = await fetch("http://localhost:3000/api/characters").then(r => r.json());
+      const sorted = [...chars].sort((a, b) => (b.threat_level ?? 5) - (a.threat_level ?? 5));
+      const lb = document.getElementById("leaderboard");
+      sorted.forEach((c, i) => {
+        const level = c.threat_level ?? 5;
+        const pct = (level / 10) * 100;
+        const color = level >= 9 ? "#ef4444" : level >= 7 ? "#f97316" : level >= 5 ? "#facc15" : "#34d399";
+        const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
+        lb.innerHTML += `
+          <div class="flex items-center gap-4">
+            <span class="text-lg w-8 text-center">${medal}</span>
+            ${c.image_url ? `<img src="http://localhost:3000${c.image_url.startsWith("/") ? c.image_url : "/" + c.image_url}" class="w-10 h-10 rounded-full object-cover object-top border-2 border-gray-700">` : `<div class="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center text-gray-500">⚔️</div>`}
+            <span class="text-white font-semibold w-36 truncate">${c.name}</span>
+            <div class="flex-1 bg-gray-800 rounded-full h-3">
+              <div style="width:${pct}%;background:${color}" class="h-3 rounded-full transition-all"></div>
+            </div>
+            <span class="font-bold text-sm w-10 text-right" style="color:${color}">${level}/10</span>
+          </div>`;
+      });
 
       loadStats();
     </script>

@@ -57,6 +57,14 @@ function populateModal(c) {
     c.description || "No description available.";
   document.getElementById("chatCharName").textContent = c.name;
 
+  // Threat level bar
+  const level = c.threat_level ?? 5;
+  const pct = (level / 10) * 100;
+  const color = level >= 9 ? "#ef4444" : level >= 7 ? "#f97316" : level >= 5 ? "#facc15" : "#34d399";
+  document.getElementById("modalThreatValue").textContent = `${level} / 10`;
+  document.getElementById("modalThreatBar").style.width = `${pct}%`;
+  document.getElementById("modalThreatBar").style.backgroundColor = color;
+
   // Reset chat when switching characters
   if (activeChatCharacterId !== c.id) {
     activeChatCharacterId = c.id;
@@ -139,6 +147,10 @@ function renderCards(characters) {
       ? `<img src="${c.image_url}" alt="${c.name}" class="w-full h-48 object-cover object-top rounded-lg mb-4" onerror="this.style.display='none'">`
       : `<div class="w-full h-48 bg-gray-800 rounded-lg mb-4 flex items-center justify-center text-gray-600 text-4xl">⚔️</div>`;
 
+    const level = c.threat_level ?? 5;
+    const pct = (level / 10) * 100;
+    const barColor = level >= 9 ? "#ef4444" : level >= 7 ? "#f97316" : level >= 5 ? "#facc15" : "#34d399";
+
     grid.innerHTML += `
       <div onclick="openModal(${c.id})" class="bg-gray-900 border border-gray-700 rounded-xl p-5 hover:border-yellow-500 transition cursor-pointer">
         ${image}
@@ -151,7 +163,13 @@ function renderCards(characters) {
         </div>
         <p class="text-gray-400 text-sm mt-1">${c.species || "Unknown species"} · ${c.homeworld || "Unknown homeworld"}</p>
         <span class="inline-block mt-2 bg-gray-800 text-yellow-300 text-xs px-2 py-1 rounded-full">${c.affiliation || "No affiliation"}</span>
-        <p class="text-gray-300 text-sm mt-3">${c.description || ""}</p>
+        <p class="text-gray-300 text-sm mt-3 mb-3">${c.description || ""}</p>
+        <div class="flex items-center gap-2 mt-auto">
+          <div class="flex-1 bg-gray-800 rounded-full h-1.5">
+            <div style="width:${pct}%;background:${barColor}" class="h-1.5 rounded-full"></div>
+          </div>
+          <span class="text-xs font-bold" style="color:${barColor}">⚡ ${level}</span>
+        </div>
       </div>
     `;
   });
@@ -166,6 +184,9 @@ function openEdit(id) {
   document.getElementById("fhomeworld").value = c.homeworld || "";
   document.getElementById("faffiliation").value = c.affiliation || "";
   document.getElementById("fdescription").value = c.description || "";
+  const t = c.threat_level ?? 5;
+  document.getElementById("fthreat").value = t;
+  document.getElementById("threatDisplay").textContent = t;
   document.getElementById("formTitle").textContent = "Edit Character";
   document.getElementById("saveBtn").textContent = "Update Character";
   document.getElementById("addForm").classList.remove("hidden");
@@ -190,6 +211,7 @@ async function addCharacter() {
     homeworld: document.getElementById("fhomeworld").value,
     affiliation: document.getElementById("faffiliation").value,
     description: document.getElementById("fdescription").value,
+    threat_level: parseInt(document.getElementById("fthreat").value),
   };
 
   if (!body.name) return alert("Name is required!");

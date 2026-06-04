@@ -14,54 +14,32 @@ db.exec(`
   )
 `);
 
+// Migrate: add threat_level column if it doesn't exist yet
+try {
+  db.exec("ALTER TABLE characters ADD COLUMN threat_level INTEGER DEFAULT 5");
+  // Set canon threat levels for the seed characters
+  db.exec(`
+    UPDATE characters SET threat_level = 9 WHERE name = 'Din Djarin';
+    UPDATE characters SET threat_level = 10 WHERE name = 'Grogu';
+    UPDATE characters SET threat_level = 8 WHERE name = 'Bo-Katan Kryze';
+    UPDATE characters SET threat_level = 6 WHERE name = 'Greef Karga';
+    UPDATE characters SET threat_level = 8 WHERE name = 'Cara Dune';
+  `);
+} catch {} // column already exists, skip
+
 // Seed some starter characters if the table is empty
 const count = db.prepare("SELECT COUNT(*) as count FROM characters").get();
 if (count.count === 0) {
   const insert = db.prepare(`
-    INSERT INTO characters (name, species, homeworld, affiliation, description, image_url)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO characters (name, species, homeworld, affiliation, description, image_url, threat_level)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
   `);
 
-  insert.run(
-    "Din Djarin",
-    "Human",
-    "Aq Vetina",
-    "Mandalorian Covert",
-    "The Mandalorian bounty hunter known as Mando.",
-    "/images/din-djarin.jpg",
-  );
-  insert.run(
-    "Grogu",
-    "Unknown",
-    "Coruscant",
-    "Jedi Order",
-    "A Force-sensitive foundling, formerly known as Baby Yoda.",
-    "/images/grogu.jpg",
-  );
-  insert.run(
-    "Bo-Katan Kryze",
-    "Human",
-    "Mandalore",
-    "Nite Owls",
-    "Mandalorian warrior and rightful heir to Mandalore.",
-    "/images/bo-katan.jpg",
-  );
-  insert.run(
-    "Greef Karga",
-    "Human",
-    "Unknown",
-    "Bounty Hunters Guild",
-    "Leader of the Bounty Hunters Guild on Nevarro.",
-    "/images/greef-karga.jpg",
-  );
-  insert.run(
-    "Cara Dune",
-    "Human",
-    "Alderaan",
-    "New Republic",
-    "Former Rebel shock trooper turned Marshal.",
-    "/images/cara-dune.jpg",
-  );
+  insert.run("Din Djarin","Human","Aq Vetina","Mandalorian Covert","The Mandalorian bounty hunter known as Mando.","/images/din-djarin.jpg",9);
+  insert.run("Grogu","Unknown","Coruscant","Jedi Order","A Force-sensitive foundling, formerly known as Baby Yoda.","/images/grogu.jpg",10);
+  insert.run("Bo-Katan Kryze","Human","Mandalore","Nite Owls","Mandalorian warrior and rightful heir to Mandalore.","/images/bo-katan.jpg",8);
+  insert.run("Greef Karga","Human","Unknown","Bounty Hunters Guild","Leader of the Bounty Hunters Guild on Nevarro.","/images/greef-karga.jpg",6);
+  insert.run("Cara Dune","Human","Alderaan","New Republic","Former Rebel shock trooper turned Marshal.","/images/cara-dune.jpg",8);
 }
 
 db.exec(`
