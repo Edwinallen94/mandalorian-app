@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Stats — The Mandalorian</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body class="bg-gray-950 text-white min-h-screen font-sans">
+    <header class="bg-gray-900 border-b border-yellow-500 py-6 text-center">
+      <h1 class="text-4xl font-bold text-yellow-400 tracking-widest uppercase">
+        ⚔️ The Mandalorian
+      </h1>
+      <p class="text-gray-400 mt-1 text-sm">This is the Way</p>
+    </header>
+
+    <!-- Nav -->
+    <nav class="max-w-5xl mx-auto px-4 mt-6 flex gap-4">
+      <a href="/" class="text-gray-400 hover:text-yellow-400 transition text-sm font-semibold">← Characters</a>
+      <span class="text-yellow-500 text-sm font-semibold">Stats Dashboard</span>
+    </nav>
+
+    <!-- Summary cards -->
+    <section class="max-w-5xl mx-auto px-4 mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="bg-gray-900 border border-gray-700 rounded-xl p-5 text-center">
+        <p class="text-gray-500 text-xs uppercase tracking-wider">Total Characters</p>
+        <p id="statTotal" class="text-4xl font-bold text-yellow-400 mt-2">—</p>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded-xl p-5 text-center">
+        <p class="text-gray-500 text-xs uppercase tracking-wider">Affiliations</p>
+        <p id="statAffiliations" class="text-4xl font-bold text-yellow-400 mt-2">—</p>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded-xl p-5 text-center">
+        <p class="text-gray-500 text-xs uppercase tracking-wider">Species</p>
+        <p id="statSpecies" class="text-4xl font-bold text-yellow-400 mt-2">—</p>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded-xl p-5 text-center">
+        <p class="text-gray-500 text-xs uppercase tracking-wider">Homeworlds</p>
+        <p id="statHomeworlds" class="text-4xl font-bold text-yellow-400 mt-2">—</p>
+      </div>
+    </section>
+
+    <!-- Charts -->
+    <section class="max-w-5xl mx-auto px-4 mt-8 grid grid-cols-1 sm:grid-cols-2 gap-6 pb-16">
+      <div class="bg-gray-900 border border-gray-700 rounded-xl p-6">
+        <h2 class="text-yellow-400 font-bold text-lg mb-4">By Affiliation</h2>
+        <canvas id="affiliationChart"></canvas>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded-xl p-6">
+        <h2 class="text-yellow-400 font-bold text-lg mb-4">By Species</h2>
+        <canvas id="speciesChart"></canvas>
+      </div>
+      <div class="bg-gray-900 border border-gray-700 rounded-xl p-6 sm:col-span-2">
+        <h2 class="text-yellow-400 font-bold text-lg mb-4">By Homeworld</h2>
+        <canvas id="homeworldChart"></canvas>
+      </div>
+    </section>
+
+    <script>
+      const GOLD = "#facc15";
+      const COLORS = ["#facc15","#f97316","#a78bfa","#34d399","#60a5fa","#fb7185","#e879f9","#fbbf24"];
+
+      async function loadStats() {
+        const res = await fetch("http://localhost:3000/api/characters/stats/summary");
+        const { total, byAffiliation, bySpecies, byHomeworld } = await res.json();
+
+        document.getElementById("statTotal").textContent = total;
+        document.getElementById("statAffiliations").textContent = byAffiliation.length;
+        document.getElementById("statSpecies").textContent = bySpecies.length;
+        document.getElementById("statHomeworlds").textContent = byHomeworld.length;
+
+        const chartDefaults = {
+          plugins: { legend: { labels: { color: "#9ca3af" } } },
+        };
+
+        // Affiliation — donut
+        new Chart(document.getElementById("affiliationChart"), {
+          type: "doughnut",
+          data: {
+            labels: byAffiliation.map(d => d.label),
+            datasets: [{ data: byAffiliation.map(d => d.count), backgroundColor: COLORS, borderWidth: 0 }],
+          },
+          options: { ...chartDefaults },
+        });
+
+        // Species — horizontal bar
+        new Chart(document.getElementById("speciesChart"), {
+          type: "bar",
+          data: {
+            labels: bySpecies.map(d => d.label),
+            datasets: [{ data: bySpecies.map(d => d.count), backgroundColor: COLORS, borderRadius: 6 }],
+          },
+          options: {
+            indexAxis: "y",
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: "#9ca3af", stepSize: 1 }, grid: { color: "#374151" } },
+              y: { ticks: { color: "#d1d5db" }, grid: { display: false } },
+            },
+          },
+        });
+
+        // Homeworld — vertical bar
+        new Chart(document.getElementById("homeworldChart"), {
+          type: "bar",
+          data: {
+            labels: byHomeworld.map(d => d.label),
+            datasets: [{ data: byHomeworld.map(d => d.count), backgroundColor: GOLD, borderRadius: 6 }],
+          },
+          options: {
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: "#d1d5db" }, grid: { display: false } },
+              y: { ticks: { color: "#9ca3af", stepSize: 1 }, grid: { color: "#374151" } },
+            },
+          },
+        });
+      }
+
+      loadStats();
+    </script>
+  </body>
+</html>

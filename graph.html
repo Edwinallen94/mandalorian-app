@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Relationship Graph — The Mandalorian</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <style>
+      body { overflow: hidden; }
+      .link { stroke-opacity: 0.6; }
+      .link-label { font-size: 11px; fill: #9ca3af; pointer-events: none; }
+      .node-img { clip-path: circle(28px at center); }
+      .node-ring { fill: none; stroke-width: 2.5; }
+      .node-label { font-size: 12px; font-weight: 600; fill: white; text-anchor: middle; }
+      .node-group { cursor: grab; }
+      .node-group:active { cursor: grabbing; }
+    </style>
+  </head>
+  <body class="bg-gray-950 text-white font-sans">
+    <header class="bg-gray-900/90 border-b border-yellow-500 py-4 text-center backdrop-blur z-10 relative">
+      <h1 class="text-3xl font-bold text-yellow-400 tracking-widest uppercase">⚔️ Character Relationships</h1>
+      <p class="text-gray-400 text-xs mt-1">Drag nodes • Hover for details • Click to open character</p>
+    </header>
+
+    <nav class="absolute top-20 left-4 z-20 flex flex-col gap-2 text-sm">
+      <a href="/" class="text-gray-400 hover:text-yellow-400 transition font-semibold">← Characters</a>
+      <a href="/galaxy.html" class="text-gray-400 hover:text-yellow-400 transition font-semibold">🌌 Galaxy</a>
+      <a href="/stats.html" class="text-gray-400 hover:text-yellow-400 transition font-semibold">📊 Stats</a>
+    </nav>
+
+    <!-- Add Relationship Panel -->
+    <div class="absolute top-20 right-4 z-20 bg-gray-900/90 border border-gray-700 rounded-xl p-4 w-64 backdrop-blur">
+      <h2 class="text-yellow-400 font-bold text-sm mb-3">Add Relationship</h2>
+      <select id="relSource" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm mb-2 focus:outline-none focus:border-yellow-500"></select>
+      <select id="relType" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm mb-2 focus:outline-none focus:border-yellow-500">
+        <option value="ally">Ally</option>
+        <option value="enemy">Enemy</option>
+        <option value="guardian">Guardian</option>
+        <option value="rival">Rival</option>
+        <option value="mentor">Mentor</option>
+        <option value="foundling">Foundling</option>
+      </select>
+      <select id="relTarget" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm mb-3 focus:outline-none focus:border-yellow-500"></select>
+      <button onclick="addRelationship()" class="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-2 rounded-lg text-sm transition">
+        Add Link
+      </button>
+    </div>
+
+    <!-- Legend -->
+    <div class="absolute bottom-6 left-4 z-20 bg-gray-900/90 border border-gray-700 rounded-xl p-3 text-xs backdrop-blur">
+      <p class="text-gray-400 mb-2 font-semibold uppercase tracking-wider">Relationship</p>
+      <div class="flex flex-col gap-1">
+        <span><span style="color:#34d399">——</span> Ally</span>
+        <span><span style="color:#fb7185">——</span> Enemy</span>
+        <span><span style="color:#facc15">——</span> Guardian</span>
+        <span><span style="color:#a78bfa">——</span> Rival</span>
+        <span><span style="color:#60a5fa">——</span> Mentor</span>
+        <span><span style="color:#f97316">——</span> Foundling</span>
+      </div>
+    </div>
+
+    <svg id="graph" style="width:100vw;height:calc(100vh - 73px);display:block;"></svg>
+
+    <script>
+      const LINK_COLORS = {
+        ally: "#34d399", enemy: "#fb7185", guardian: "#facc15",
+        rival: "#a78bfa", mentor: "#60a5fa", foundling: "#f97316",
+      };
+
+      let characters = [], relationships = [];
+      let simulation, linkSel, nodeSel, labelSel, linkLabelSel;
+
+      async function loadData() {
+        [characters, relationships] = await Promise.all([
+          fetch("http://localhost:3000/api/characters").then(r => r.json()),
+          fetch("http://localhost:3000/api/relationships").then(r => r.json()),
+        ]);
+        populateSelects();
+        buildGraph();
+      }
+
+      function populateSelects() {
+        [document.getElementById("relSource"), document.getElementById("relTarget")].forEach(sel => {
+          sel.innerHTML = characters.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+        });
+      }
+
+      async function addRelationship() {
+        const source_id = parseInt(document.getElementById("relSource").value);
+        const target_id = parseInt(document.getElementById("relTarget").value);
+        const type = document.getElementById("relType").value;
+        const res = await fetch("http://localhost:3000/api/relationships", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ source_id, target_id, type }),
+        });
+        if (!res.ok) { const e = await res.json(); return alert(e.error); }
+        await loadData();
+      }
+
+      async function deleteRelationship(id) {
+        await fetch(`http://localhost:3000/api/relationships/${id}`, { method: "DELETE" });
+        await loadData();
+      }
+
+      function buildGraph() {
+        const svg = d3.select("#graph");
+        svg.selectAll("*").remove();
+
+        const W = window.innerWidth, H = window.innerHeight - 73;
+
+        svg.append("rect").attr("width", W).attr("height", H).attr("fill", "transparent");
+
+        const g = svg.append("g");
+
+        svg.call(d3.zoom().scaleExtent([0.3, 3]).on("zoom", e => g.attr("transform", e.transform)));
+
+        const nodes = characters.map(c => ({ ...c }));
+        const links = relationships.map(r => ({
+          ...r,
+          source: r.source_id,
+          target: r.target_id,
+        }));
+
+        const defs = svg.append("defs");
+        nodes.forEach(n => {
+          if (!n.image_url) return;
+          const src = n.image_url.startsWith("/") ? `http://localhost:3000${n.image_url}` : n.image_url;
+          defs.append("pattern")
+            .attr("id", `img-${n.id}`)
+            .attr("patternUnits", "objectBoundingBox")
+            .attr("width", 1).attr("height", 1)
+            .append("image")
+            .attr("href", src)
+            .attr("width", 60).attr("height", 60)
+            .attr("preserveAspectRatio", "xMidYMid slice");
+        });
+
+        linkSel = g.append("g").selectAll("line").data(links).join("line")
+          .attr("class", "link")
+          .attr("stroke", d => LINK_COLORS[d.type] || "#6b7280")
+          .attr("stroke-width", 2.5);
+
+        linkLabelSel = g.append("g").selectAll("text").data(links).join("text")
+          .attr("class", "link-label")
+          .text(d => d.type)
+          .style("cursor", "pointer")
+          .on("click", (_, d) => { if (confirm(`Remove "${d.type}" link?`)) deleteRelationship(d.id); });
+
+        nodeSel = g.append("g").selectAll("g").data(nodes).join("g")
+          .attr("class", "node-group")
+          .call(d3.drag()
+            .on("start", (e, d) => { if (!e.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+            .on("drag", (e, d) => { d.fx = e.x; d.fy = e.y; })
+            .on("end", (e, d) => { if (!e.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }))
+          .on("click", (_, d) => {
+            window.location.href = `/?highlight=${encodeURIComponent(d.name)}`;
+          });
+
+        nodeSel.append("circle")
+          .attr("r", 30)
+          .attr("fill", d => d.image_url ? `url(#img-${d.id})` : "#374151")
+          .attr("stroke", "#facc15").attr("stroke-width", 2.5);
+
+        nodeSel.append("text")
+          .attr("class", "node-label")
+          .attr("y", 44)
+          .text(d => d.name);
+
+        simulation = d3.forceSimulation(nodes)
+          .force("link", d3.forceLink(links).id(d => d.id).distance(160))
+          .force("charge", d3.forceManyBody().strength(-400))
+          .force("center", d3.forceCenter(W / 2, H / 2))
+          .force("collision", d3.forceCollide(55))
+          .on("tick", () => {
+            linkSel
+              .attr("x1", d => d.source.x).attr("y1", d => d.source.y)
+              .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+
+            linkLabelSel
+              .attr("x", d => (d.source.x + d.target.x) / 2)
+              .attr("y", d => (d.source.y + d.target.y) / 2);
+
+            nodeSel.attr("transform", d => `translate(${d.x},${d.y})`);
+          });
+      }
+
+      loadData();
+
+      // Live reload on socket events
+      const socket = io("http://localhost:3000");
+      socket.on("relationship:added", loadData);
+      socket.on("relationship:deleted", loadData);
+      socket.on("character:added", loadData);
+      socket.on("character:deleted", loadData);
+    </script>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  </body>
+</html>

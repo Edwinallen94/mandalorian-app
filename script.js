@@ -1,5 +1,7 @@
 let allCharacters = [];
 let editingId = null;
+let activeChatCharacterId = null;
+let chatHistory = [];
 
 async function fetchCharacters() {
   const res = await fetch("http://localhost:3000/api/characters");
@@ -41,6 +43,60 @@ function populateModal(c) {
     c.homeworld || "Unknown";
   document.getElementById("modalDescription").textContent =
     c.description || "No description available.";
+  document.getElementById("chatCharName").textContent = c.name;
+
+  // Reset chat when switching characters
+  if (activeChatCharacterId !== c.id) {
+    activeChatCharacterId = c.id;
+    chatHistory = [];
+    document.getElementById("chatMessages").innerHTML = "";
+    document.getElementById("chatPanel").classList.add("hidden");
+  }
+}
+
+function toggleChat() {
+  document.getElementById("chatPanel").classList.toggle("hidden");
+}
+
+async function sendChat() {
+  const input = document.getElementById("chatInput");
+  const message = input.value.trim();
+  if (!message) return;
+  input.value = "";
+
+  appendChatMessage("You", message, "user");
+  const typingEl = appendChatMessage(
+    activeChatCharacterId ? allCharacters.find(c => c.id === activeChatCharacterId)?.name : "...",
+    "...",
+    "char"
+  );
+
+  chatHistory.push({ role: "user", content: message });
+
+  try {
+    const res = await fetch("http://localhost:3000/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ characterId: activeChatCharacterId, message, history: chatHistory.slice(-10) }),
+    });
+    const { reply, error } = await res.json();
+    typingEl.textContent = reply || error || "No response.";
+    if (reply) chatHistory.push({ role: "assistant", content: reply });
+  } catch {
+    typingEl.textContent = "Connection error.";
+  }
+}
+
+function appendChatMessage(name, text, type) {
+  const box = document.getElementById("chatMessages");
+  const el = document.createElement("div");
+  el.className = type === "user"
+    ? "self-end bg-yellow-500 text-black rounded-lg px-3 py-1 max-w-[80%]"
+    : "self-start bg-gray-800 text-gray-200 rounded-lg px-3 py-1 max-w-[80%]";
+  el.textContent = text;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+  return el;
 }
 
 function closeModal() {
@@ -152,8 +208,17 @@ async function deleteCharacter(id) {
   fetchCharacters();
 }
 
+function showToast(msg) {
+  const t = document.createElement("div");
+  t.className = "fixed bottom-6 right-6 bg-yellow-500 text-black font-bold px-5 py-3 rounded-xl shadow-xl z-50 text-sm transition";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   fetchCharacters();
+
   document.getElementById("searchInput").addEventListener("input", (e) => {
     const query = e.target.value.toLowerCase();
     const filtered = allCharacters.filter(
@@ -163,5 +228,33 @@ document.addEventListener("DOMContentLoaded", () => {
         (c.species && c.species.toLowerCase().includes(query)),
     );
     renderCards(filtered);
+  });
+
+  // Pre-filter by homeworld if arriving from galaxy map
+  const hw = new URLSearchParams(window.location.search).get("homeworld");
+  if (hw) {
+    document.getElementById("searchInput").value = hw;
+  }
+
+  // Real-time Socket.io updates
+  const socket = io("http://localhost:3000");
+
+  socket.on("character:added", (char) => {
+    allCharacters.push(char);
+    renderCards(allCharacters);
+    showToast(`${char.name} joined the galaxy!`);
+  });
+
+  socket.on("character:updated", (char) => {
+    const idx = allCharacters.findIndex((c) => c.id === char.id);
+    if (idx !== -1) allCharacters[idx] = char;
+    renderCards(allCharacters);
+    showToast(`${char.name} updated.`);
+  });
+
+  socket.on("character:deleted", ({ id }) => {
+    allCharacters = allCharacters.filter((c) => c.id !== id);
+    renderCards(allCharacters);
+    showToast("Character removed.");
   });
 });

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Galaxy Map — The Mandalorian</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      #starfield { position: absolute; inset: 0; overflow: hidden; }
+      .star {
+        position: absolute;
+        background: white;
+        border-radius: 50%;
+        animation: twinkle var(--d) ease-in-out infinite alternate;
+      }
+      @keyframes twinkle { from { opacity: 0.2; } to { opacity: 1; } }
+
+      .planet-pin {
+        cursor: pointer;
+        transition: transform 0.2s;
+      }
+      .planet-pin:hover { transform: scale(1.4); }
+      .planet-pin circle { filter: drop-shadow(0 0 8px currentColor); }
+
+      #tooltip {
+        pointer-events: none;
+        position: fixed;
+        background: rgba(17,24,39,0.95);
+        border: 1px solid #facc15;
+        border-radius: 12px;
+        padding: 12px 16px;
+        font-size: 13px;
+        color: white;
+        max-width: 220px;
+        z-index: 100;
+        display: none;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-950 text-white min-h-screen font-sans overflow-hidden">
+    <div id="starfield"></div>
+
+    <!-- Header -->
+    <div class="relative z-10">
+      <header class="bg-gray-900/80 border-b border-yellow-500 py-4 text-center backdrop-blur">
+        <h1 class="text-3xl font-bold text-yellow-400 tracking-widest uppercase">⚔️ Galaxy Map</h1>
+        <p class="text-gray-400 text-xs mt-1">Homeworlds of the Mandalorian Universe</p>
+      </header>
+      <nav class="max-w-5xl mx-auto px-4 mt-4 flex gap-4">
+        <a href="/" class="text-gray-400 hover:text-yellow-400 transition text-sm font-semibold">← Characters</a>
+        <a href="/stats.html" class="text-gray-400 hover:text-yellow-400 transition text-sm font-semibold">📊 Stats</a>
+        <span class="text-yellow-500 text-sm font-semibold">🌌 Galaxy Map</span>
+      </nav>
+    </div>
+
+    <!-- Map -->
+    <div class="relative z-10 flex items-center justify-center" style="height: calc(100vh - 120px);">
+      <svg id="galaxyMap" viewBox="0 0 900 560" class="w-full max-w-5xl" style="max-height: 80vh;"></svg>
+    </div>
+
+    <!-- Tooltip -->
+    <div id="tooltip"></div>
+
+    <script>
+      // ── Starfield ────────────────────────────────────────────────
+      const sf = document.getElementById("starfield");
+      for (let i = 0; i < 220; i++) {
+        const s = document.createElement("div");
+        const size = Math.random() * 2.5 + 0.5;
+        s.className = "star";
+        s.style.cssText = `width:${size}px;height:${size}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${(Math.random()*3+1).toFixed(1)}s;opacity:${Math.random()}`;
+        sf.appendChild(s);
+      }
+
+      // ── Known galaxy positions (viewBox 900×560, core ~450,280) ──
+      const KNOWN = {
+        "Coruscant":  { x: 450, y: 280, region: "Core" },
+        "Alderaan":   { x: 390, y: 255, region: "Core" },
+        "Mandalore":  { x: 255, y: 185, region: "Outer Rim" },
+        "Nevarro":    { x: 240, y: 215, region: "Outer Rim" },
+        "Tatooine":   { x: 650, y: 390, region: "Outer Rim" },
+        "Naboo":      { x: 410, y: 370, region: "Mid Rim" },
+        "Kamino":     { x: 710, y: 440, region: "Outer Rim" },
+        "Corellia":   { x: 420, y: 295, region: "Core" },
+        "Bespin":     { x: 580, y: 210, region: "Outer Rim" },
+        "Hoth":       { x: 200, y: 140, region: "Outer Rim" },
+        "Dagobah":    { x: 690, y: 340, region: "Outer Rim" },
+        "Aq Vetina":  { x: 175, y: 310, region: "Outer Rim" },
+      };
+
+      const REGION_COLORS = {
+        "Core": "#facc15",
+        "Mid Rim": "#60a5fa",
+        "Outer Rim": "#a78bfa",
+        "Unknown": "#9ca3af",
+      };
+
+      function outerRimPosition(seed) {
+        // Place unknown planets scattered in outer rim
+        const angle = (seed * 137.5) % 360;
+        const rad = (angle * Math.PI) / 180;
+        const dist = 200 + (seed * 47) % 80;
+        return {
+          x: Math.round(450 + dist * Math.cos(rad)),
+          y: Math.round(280 + dist * Math.sin(rad)),
+          region: "Unknown",
+        };
+      }
+
+      async function buildMap() {
+        const res = await fetch("http://localhost:3000/api/characters");
+        const characters = await res.json();
+
+        // Group by homeworld
+        const byPlanet = {};
+        characters.forEach((c) => {
+          const hw = c.homeworld && c.homeworld !== "Unknown" ? c.homeworld : null;
+          if (!hw) return;
+          if (!byPlanet[hw]) byPlanet[hw] = [];
+          byPlanet[hw].push(c);
+        });
+
+        const svg = document.getElementById("galaxyMap");
+
+        // ── Background galaxy glow ──
+        const defs = `<defs>
+          <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#facc1522"/>
+            <stop offset="40%" stop-color="#1e293b44"/>
+            <stop offset="100%" stop-color="transparent"/>
+          </radialGradient>
+          <radialGradient id="galaxyBg" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#1e293b"/>
+            <stop offset="100%" stop-color="#030712"/>
+          </radialGradient>
+        </defs>`;
+
+        const bg = `
+          <ellipse cx="450" cy="280" rx="420" ry="250" fill="url(#galaxyBg)" opacity="0.7"/>
+          <ellipse cx="450" cy="280" rx="420" ry="250" fill="none" stroke="#1e3a5f" stroke-width="1" opacity="0.4"/>
+          <ellipse cx="450" cy="280" rx="290" ry="170" fill="none" stroke="#1e3a5f" stroke-width="1" opacity="0.3"/>
+          <ellipse cx="450" cy="280" rx="160" ry="90" fill="none" stroke="#2d4a6e" stroke-width="1" opacity="0.4"/>
+          <ellipse cx="450" cy="280" rx="60" ry="35" fill="url(#coreGlow)"/>
+          <text x="452" y="334" font-size="9" fill="#4b5563" text-anchor="middle">OUTER RIM</text>
+          <text x="452" y="300" font-size="8" fill="#6b7280" text-anchor="middle">MID RIM</text>
+          <text x="452" y="276" font-size="8" fill="#9ca3af" text-anchor="middle">CORE</text>
+        `;
+
+        // ── Planet pins ──
+        let pins = "";
+        let seed = 0;
+        Object.entries(byPlanet).forEach(([planet, chars]) => {
+          const pos = KNOWN[planet] || outerRimPosition(seed++);
+          const color = REGION_COLORS[pos.region] || "#9ca3af";
+          const charList = chars.map((c) => c.name).join(", ");
+          const r = 7 + Math.min(chars.length * 2, 8);
+
+          pins += `
+            <g class="planet-pin" data-planet="${planet}" data-chars="${charList}" data-region="${pos.region}">
+              <circle cx="${pos.x}" cy="${pos.y}" r="${r + 5}" fill="${color}" opacity="0.15"/>
+              <circle cx="${pos.x}" cy="${pos.y}" r="${r}" fill="${color}" opacity="0.9" style="color:${color}"/>
+              <text x="${pos.x}" y="${pos.y + r + 13}" font-size="10" fill="white" text-anchor="middle" font-weight="600">${planet}</text>
+            </g>`;
+        });
+
+        svg.innerHTML = defs + bg + pins;
+
+        // ── Tooltip ──
+        const tooltip = document.getElementById("tooltip");
+
+        svg.querySelectorAll(".planet-pin").forEach((pin) => {
+          pin.addEventListener("mouseenter", (e) => {
+            const planet = pin.dataset.planet;
+            const chars = pin.dataset.chars;
+            const region = pin.dataset.region;
+            tooltip.innerHTML = `
+              <p class="font-bold text-yellow-400 mb-1">${planet}</p>
+              <p class="text-gray-400 text-xs mb-2">${region}</p>
+              <p class="text-gray-200 text-xs">${chars}</p>`;
+            tooltip.style.display = "block";
+          });
+
+          pin.addEventListener("mousemove", (e) => {
+            tooltip.style.left = (e.clientX + 14) + "px";
+            tooltip.style.top = (e.clientY - 10) + "px";
+          });
+
+          pin.addEventListener("mouseleave", () => {
+            tooltip.style.display = "none";
+          });
+
+          pin.addEventListener("click", () => {
+            window.location.href = `/?homeworld=${encodeURIComponent(pin.dataset.planet)}`;
+          });
+        });
+      }
+
+      buildMap();
+    </script>
+  </body>
+</html>

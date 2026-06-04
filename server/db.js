@@ -64,4 +64,27 @@ if (count.count === 0) {
   );
 }
 
+db.exec(`
+  CREATE TABLE IF NOT EXISTS relationships (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_id INTEGER NOT NULL,
+    target_id INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    FOREIGN KEY (source_id) REFERENCES characters(id) ON DELETE CASCADE,
+    FOREIGN KEY (target_id) REFERENCES characters(id) ON DELETE CASCADE,
+    UNIQUE(source_id, target_id)
+  )
+`);
+
+// Seed starter relationships if none exist
+const relCount = db.prepare("SELECT COUNT(*) as count FROM relationships").get();
+if (relCount.count === 0) {
+  const rel = db.prepare("INSERT OR IGNORE INTO relationships (source_id, target_id, type) VALUES (?, ?, ?)");
+  rel.run(1, 2, "guardian");  // Din Djarin → Grogu
+  rel.run(1, 3, "ally");      // Din Djarin → Bo-Katan
+  rel.run(1, 4, "ally");      // Din Djarin → Greef Karga
+  rel.run(1, 5, "ally");      // Din Djarin → Cara Dune
+  rel.run(3, 5, "ally");      // Bo-Katan → Cara Dune
+}
+
 module.exports = db;

@@ -84,6 +84,8 @@ router.post("/", async (req, res) => {
   `,
     )
     .run(name, species, homeworld, affiliation, description, image);
+  const newChar = db.prepare("SELECT * FROM characters WHERE id = ?").get(result.lastInsertRowid);
+  req.io.emit("character:added", newChar);
   res.json({ id: result.lastInsertRowid, message: "Character added!" });
 });
 
@@ -110,13 +112,35 @@ router.put("/:id", async (req, res) => {
     image,
     req.params.id,
   );
+  const updated = db.prepare("SELECT * FROM characters WHERE id = ?").get(req.params.id);
+  req.io.emit("character:updated", updated);
   res.json({ message: "Character updated!" });
 });
 
 // DELETE a character
 router.delete("/:id", (req, res) => {
   db.prepare("DELETE FROM characters WHERE id = ?").run(req.params.id);
+  req.io.emit("character:deleted", { id: parseInt(req.params.id) });
   res.json({ message: "Character deleted!" });
+});
+
+// GET stats
+router.get("/stats/summary", (req, res) => {
+  const total = db.prepare("SELECT COUNT(*) as count FROM characters").get().count;
+
+  const byAffiliation = db
+    .prepare("SELECT affiliation as label, COUNT(*) as count FROM characters WHERE affiliation != '' GROUP BY affiliation ORDER BY count DESC")
+    .all();
+
+  const bySpecies = db
+    .prepare("SELECT species as label, COUNT(*) as count FROM characters WHERE species != '' GROUP BY species ORDER BY count DESC")
+    .all();
+
+  const byHomeworld = db
+    .prepare("SELECT homeworld as label, COUNT(*) as count FROM characters WHERE homeworld != '' AND homeworld != 'Unknown' GROUP BY homeworld ORDER BY count DESC")
+    .all();
+
+  res.json({ total, byAffiliation, bySpecies, byHomeworld });
 });
 
 module.exports = router;

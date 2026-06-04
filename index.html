@@ -14,8 +14,15 @@
       <p class="text-gray-400 mt-1 text-sm">This is the Way</p>
     </header>
 
+    <!-- Nav -->
+    <nav class="max-w-5xl mx-auto px-4 mt-6 flex gap-4 justify-end">
+      <a href="/graph.html" class="text-gray-400 hover:text-yellow-400 transition text-sm font-semibold">🕸️ Relationships</a>
+      <a href="/galaxy.html" class="text-gray-400 hover:text-yellow-400 transition text-sm font-semibold">🌌 Galaxy Map</a>
+      <a href="/stats.html" class="text-gray-400 hover:text-yellow-400 transition text-sm font-semibold">📊 Stats</a>
+    </nav>
+
     <!-- Search & Add -->
-    <div class="max-w-5xl mx-auto px-4 mt-8 flex flex-col sm:flex-row gap-4">
+    <div class="max-w-5xl mx-auto px-4 mt-4 flex flex-col sm:flex-row gap-4">
       <input
         id="searchInput"
         type="text"
@@ -130,10 +137,42 @@
             </div>
           </div>
           <p id="modalDescription" class="text-gray-300 mt-5 leading-relaxed"></p>
+
+          <!-- Chat toggle -->
+          <button
+            onclick="toggleChat()"
+            class="mt-5 w-full bg-gray-800 hover:bg-gray-700 border border-gray-600 hover:border-yellow-500 text-yellow-400 font-semibold py-2 rounded-lg transition text-sm"
+          >
+            💬 Chat with <span id="chatCharName"></span>
+          </button>
+
+          <!-- Chat panel -->
+          <div id="chatPanel" class="hidden mt-4">
+            <div
+              id="chatMessages"
+              class="bg-gray-950 rounded-lg p-3 h-48 overflow-y-auto flex flex-col gap-2 text-sm"
+            ></div>
+            <div class="flex gap-2 mt-2">
+              <input
+                id="chatInput"
+                type="text"
+                placeholder="Ask something..."
+                class="flex-1 bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-yellow-500"
+                onkeydown="if(event.key==='Enter') sendChat()"
+              />
+              <button
+                onclick="sendChat()"
+                class="bg-yellow-500 hover:bg-yellow-400 text-black font-bold px-4 rounded-lg transition text-sm"
+              >
+                Send
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
