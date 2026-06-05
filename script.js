@@ -4,6 +4,24 @@ let activeChatCharacterId = null;
 let chatHistory = [];
 let activeAffiliation = null;
 let activeSeason = null;
+let showFavoritesOnly = false;
+let favorites = new Set(JSON.parse(localStorage.getItem("mando-favorites") || "[]"));
+
+function saveFavorites() {
+  localStorage.setItem("mando-favorites", JSON.stringify([...favorites]));
+}
+
+function toggleFavorite(id, e) {
+  e.stopPropagation();
+  if (favorites.has(id)) {
+    favorites.delete(id);
+  } else {
+    favorites.add(id);
+    showToast("⭐ Added to favorites!");
+  }
+  saveFavorites();
+  applyFilters();
+}
 
 function renderSkeletons() {
   const grid = document.getElementById("characterGrid");
@@ -163,12 +181,15 @@ function renderCards(characters) {
     const cardSeasons = c.seasons ? c.seasons.split(",").filter(Boolean) : [];
     const seasonBadges = cardSeasons.map(s => `<span class="text-xs px-1.5 py-0.5 rounded bg-gray-800 text-gray-400 border border-gray-700">S${s}</span>`).join("");
 
+    const isFav = favorites.has(c.id);
     grid.innerHTML += `
-      <div onclick="openModal(${c.id})" class="bg-gray-900 border border-gray-700 rounded-xl p-5 hover:border-yellow-500 transition cursor-pointer">
+      <div onclick="openModal(${c.id})" class="bg-gray-900 border ${isFav ? 'border-yellow-500' : 'border-gray-700'} rounded-xl p-5 hover:border-yellow-500 transition cursor-pointer relative">
+        ${isFav ? '<div class="absolute top-3 left-3 text-yellow-400 text-lg leading-none">⭐</div>' : ''}
         ${image}
         <div class="flex justify-between items-start">
           <h2 class="text-xl font-bold text-yellow-400">${c.name}</h2>
           <div class="flex gap-2">
+            <button onclick="toggleFavorite(${c.id}, event)" class="text-sm transition ${isFav ? 'text-yellow-400' : 'text-gray-600 hover:text-yellow-400'}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}">★</button>
             <button onclick="event.stopPropagation(); openEdit(${c.id})" class="text-gray-400 hover:text-yellow-400 text-sm transition">✏️</button>
             <button onclick="event.stopPropagation(); deleteCharacter(${c.id})" class="text-gray-400 hover:text-red-400 text-sm transition">✕</button>
           </div>
@@ -370,11 +391,17 @@ function buildAffiliationPills() {
     allCharacters.map(c => c.affiliation).filter(Boolean)
   )].sort();
 
+  const favCount = [...favorites].filter(id => allCharacters.find(c => c.id === id)).length;
+
   const container = document.getElementById("affiliationFilters");
   container.innerHTML = `
     <button onclick="setAffiliation(null)" id="pill-all"
-      class="px-3 py-1 rounded-full text-xs font-semibold border transition ${activeAffiliation === null ? 'bg-yellow-500 text-black border-yellow-500' : 'bg-gray-800 text-gray-400 border-gray-600 hover:border-yellow-500 hover:text-yellow-400'}">
+      class="px-3 py-1 rounded-full text-xs font-semibold border transition ${activeAffiliation === null && !showFavoritesOnly ? 'bg-yellow-500 text-black border-yellow-500' : 'bg-gray-800 text-gray-400 border-gray-600 hover:border-yellow-500 hover:text-yellow-400'}">
       All
+    </button>
+    <button onclick="toggleFavoritesFilter()"
+      class="px-3 py-1 rounded-full text-xs font-semibold border transition ${showFavoritesOnly ? 'bg-yellow-500 text-black border-yellow-500' : 'bg-gray-800 text-gray-400 border-gray-600 hover:border-yellow-500 hover:text-yellow-400'}">
+      ⭐ Favorites${favCount ? ` (${favCount})` : ""}
     </button>` +
     affiliations.map(a => `
     <button onclick="setAffiliation('${a.replace(/'/g, "\\'")}')" id="pill-${a}"
@@ -383,8 +410,16 @@ function buildAffiliationPills() {
     </button>`).join("");
 }
 
+function toggleFavoritesFilter() {
+  showFavoritesOnly = !showFavoritesOnly;
+  activeAffiliation = null;
+  buildAffiliationPills();
+  applyFilters();
+}
+
 function setAffiliation(aff) {
   activeAffiliation = aff;
+  showFavoritesOnly = false;
   buildAffiliationPills();
   applyFilters();
 }
@@ -413,10 +448,15 @@ function applyFilters() {
     const matchesAff = !activeAffiliation || c.affiliation === activeAffiliation;
     const matchesSeason = !activeSeason ||
       (c.seasons && c.seasons.split(",").includes(String(activeSeason)));
-    return matchesSearch && matchesAff && matchesSeason;
+    const matchesFav = !showFavoritesOnly || favorites.has(c.id);
+    return matchesSearch && matchesAff && matchesSeason && matchesFav;
   });
 
   result.sort((a, b) => {
+    // Favorites always float to the top
+    const aFav = favorites.has(a.id) ? 0 : 1;
+    const bFav = favorites.has(b.id) ? 0 : 1;
+    if (aFav !== bFav) return aFav - bFav;
     if (sort === "threat-desc") return (b.threat_level ?? 5) - (a.threat_level ?? 5);
     if (sort === "threat-asc")  return (a.threat_level ?? 5) - (b.threat_level ?? 5);
     if (sort === "name-asc")    return a.name.localeCompare(b.name);
