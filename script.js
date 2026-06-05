@@ -2,6 +2,7 @@ let allCharacters = [];
 let editingId = null;
 let activeChatCharacterId = null;
 let chatHistory = [];
+let activeAffiliation = null;
 
 function renderSkeletons() {
   const grid = document.getElementById("characterGrid");
@@ -18,7 +19,8 @@ async function fetchCharacters() {
   renderSkeletons();
   const res = await fetch("http://localhost:3000/api/characters");
   allCharacters = await res.json();
-  renderCards(allCharacters);
+  buildAffiliationPills();
+  applyFilters();
 }
 
 async function openModal(id) {
@@ -266,32 +268,66 @@ function showToast(msg) {
   setTimeout(() => t.remove(), 3000);
 }
 
+function buildAffiliationPills() {
+  const affiliations = [...new Set(
+    allCharacters.map(c => c.affiliation).filter(Boolean)
+  )].sort();
+
+  const container = document.getElementById("affiliationFilters");
+  container.innerHTML = `
+    <button onclick="setAffiliation(null)" id="pill-all"
+      class="px-3 py-1 rounded-full text-xs font-semibold border transition ${activeAffiliation === null ? 'bg-yellow-500 text-black border-yellow-500' : 'bg-gray-800 text-gray-400 border-gray-600 hover:border-yellow-500 hover:text-yellow-400'}">
+      All
+    </button>` +
+    affiliations.map(a => `
+    <button onclick="setAffiliation('${a.replace(/'/g, "\\'")}')" id="pill-${a}"
+      class="px-3 py-1 rounded-full text-xs font-semibold border transition ${activeAffiliation === a ? 'bg-yellow-500 text-black border-yellow-500' : 'bg-gray-800 text-gray-400 border-gray-600 hover:border-yellow-500 hover:text-yellow-400'}">
+      ${a}
+    </button>`).join("");
+}
+
+function setAffiliation(aff) {
+  activeAffiliation = aff;
+  buildAffiliationPills();
+  applyFilters();
+}
+
+function applyFilters() {
+  const q = document.getElementById("searchInput").value.toLowerCase();
+  const sort = document.getElementById("sortSelect").value;
+
+  let result = allCharacters.filter(c => {
+    const matchesSearch = !q ||
+      c.name.toLowerCase().includes(q) ||
+      (c.affiliation && c.affiliation.toLowerCase().includes(q)) ||
+      (c.species && c.species.toLowerCase().includes(q)) ||
+      (c.homeworld && c.homeworld.toLowerCase().includes(q));
+    const matchesAff = !activeAffiliation || c.affiliation === activeAffiliation;
+    return matchesSearch && matchesAff;
+  });
+
+  result.sort((a, b) => {
+    if (sort === "threat-desc") return (b.threat_level ?? 5) - (a.threat_level ?? 5);
+    if (sort === "threat-asc")  return (a.threat_level ?? 5) - (b.threat_level ?? 5);
+    if (sort === "name-asc")    return a.name.localeCompare(b.name);
+    if (sort === "name-desc")   return b.name.localeCompare(a.name);
+    return 0;
+  });
+
+  renderCards(result);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   fetchCharacters();
 
-  function applySearch(query) {
-    const q = query.toLowerCase();
-    const filtered = allCharacters.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        (c.affiliation && c.affiliation.toLowerCase().includes(q)) ||
-        (c.species && c.species.toLowerCase().includes(q)) ||
-        (c.homeworld && c.homeworld.toLowerCase().includes(q)),
-    );
-    renderCards(filtered);
-  }
-
-  document.getElementById("searchInput").addEventListener("input", (e) => {
-    applySearch(e.target.value);
-  });
+  document.getElementById("searchInput").addEventListener("input", applyFilters);
 
   // Pre-filter by homeworld if arriving from galaxy map
   const hw = new URLSearchParams(window.location.search).get("homeworld");
   if (hw) {
     document.getElementById("searchInput").value = hw;
-    // Trigger filter after characters load
     const origFetch = fetchCharacters;
-    fetchCharacters = async () => { await origFetch(); applySearch(hw); };
+    fetchCharacters = async () => { await origFetch(); applyFilters(); };
   }
 
   // Real-time Socket.io updates
@@ -299,20 +335,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
   socket.on("character:added", (char) => {
     allCharacters.push(char);
-    renderCards(allCharacters);
+    buildAffiliationPills();
+    applyFilters();
     showToast(`${char.name} joined the galaxy!`);
   });
 
   socket.on("character:updated", (char) => {
     const idx = allCharacters.findIndex((c) => c.id === char.id);
     if (idx !== -1) allCharacters[idx] = char;
-    renderCards(allCharacters);
+    buildAffiliationPills();
+    applyFilters();
     showToast(`${char.name} updated.`);
   });
 
   socket.on("character:deleted", ({ id }) => {
     allCharacters = allCharacters.filter((c) => c.id !== id);
-    renderCards(allCharacters);
+    buildAffiliationPills();
+    applyFilters();
     showToast("Character removed.");
   });
 });

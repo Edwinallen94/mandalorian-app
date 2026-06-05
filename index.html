@@ -29,6 +29,16 @@
         placeholder="Search characters..."
         class="flex-1 bg-gray-800 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500"
       />
+      <select
+        id="sortSelect"
+        class="bg-gray-800 border border-gray-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-yellow-500"
+        onchange="applyFilters()"
+      >
+        <option value="threat-desc">⚡ Threat: High → Low</option>
+        <option value="threat-asc">⚡ Threat: Low → High</option>
+        <option value="name-asc">A → Z</option>
+        <option value="name-desc">Z → A</option>
+      </select>
       <button
         onclick="toggleForm()"
         class="bg-yellow-500 hover:bg-yellow-400 text-black font-bold px-6 py-2 rounded-lg transition"
@@ -36,6 +46,9 @@
         + Add Character
       </button>
     </div>
+
+    <!-- Affiliation Filter Pills -->
+    <div id="affiliationFilters" class="max-w-5xl mx-auto px-4 mt-3 flex flex-wrap gap-2"></div>
 
     <!-- Add Character Form -->
     <div
