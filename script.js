@@ -283,6 +283,80 @@ async function confirmDelete() {
   pendingDeleteId = null;
 }
 
+// ── Export ────────────────────────────────────────────────────────────────────
+
+let lastFilteredChars = [];
+
+function exportJSON() {
+  if (!lastFilteredChars.length) return showToast("Nothing to export!");
+  const data = JSON.stringify(lastFilteredChars, null, 2);
+  const blob = new Blob([data], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `mandalorian-characters-${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${lastFilteredChars.length} character${lastFilteredChars.length !== 1 ? "s" : ""}!`);
+}
+
+function printCards() {
+  if (!lastFilteredChars.length) return showToast("Nothing to print!");
+
+  const seasonColors = { "1": "#3b82f6", "2": "#a78bfa", "3": "#facc15" };
+  const threatColor = (l) => l >= 9 ? "#ef4444" : l >= 7 ? "#f97316" : l >= 5 ? "#facc15" : "#34d399";
+
+  const cards = lastFilteredChars.map(c => {
+    const level = c.threat_level ?? 5;
+    const pct = (level / 10) * 100;
+    const color = threatColor(level);
+    const seasons = c.seasons ? c.seasons.split(",").filter(Boolean) : [];
+    const seasonBadges = seasons.map(s =>
+      `<span style="background:#1f2937;color:${seasonColors[s] || '#9ca3af'};border:1px solid;padding:2px 6px;border-radius:999px;font-size:10px;font-weight:700;">S${s}</span>`
+    ).join(" ");
+
+    const imgSrc = c.image_url
+      ? (c.image_url.startsWith("/") ? `http://localhost:3000${c.image_url}` : c.image_url)
+      : "";
+
+    return `
+      <div style="background:#111827;border:1px solid #374151;border-radius:12px;overflow:hidden;break-inside:avoid;page-break-inside:avoid;">
+        ${imgSrc ? `<img src="${imgSrc}" style="width:100%;height:160px;object-fit:cover;object-position:top;" onerror="this.style.display='none'">` : `<div style="width:100%;height:160px;background:#1f2937;display:flex;align-items:center;justify-content:center;font-size:32px;">⚔️</div>`}
+        <div style="padding:14px;">
+          <p style="color:#facc15;font-weight:700;font-size:15px;margin:0 0 4px;">${c.name}</p>
+          <p style="color:#9ca3af;font-size:11px;margin:0 0 6px;">${c.species || "Unknown"} · ${c.homeworld || "Unknown"}</p>
+          <p style="color:#fde68a;font-size:10px;background:#1f2937;padding:2px 8px;border-radius:999px;display:inline-block;margin-bottom:8px;">${c.affiliation || "No affiliation"}</p>
+          ${seasonBadges ? `<div style="margin-bottom:8px;">${seasonBadges}</div>` : ""}
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="flex:1;background:#374151;border-radius:999px;height:6px;">
+              <div style="width:${pct}%;background:${color};height:6px;border-radius:999px;"></div>
+            </div>
+            <span style="color:${color};font-size:11px;font-weight:700;">⚡${level}</span>
+          </div>
+        </div>
+      </div>`;
+  }).join("");
+
+  const win = window.open("", "_blank");
+  win.document.write(`<!doctype html><html><head><title>Mandalorian Roster</title>
+    <style>
+      body { margin: 0; padding: 20px; background: #030712; font-family: sans-serif; }
+      h1 { color: #facc15; text-align: center; letter-spacing: 4px; margin-bottom: 20px; }
+      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      @media print {
+        body { background: white; }
+        h1 { color: #000; }
+        @page { margin: 1cm; }
+      }
+    </style></head>
+    <body>
+      <h1>⚔️ THE MANDALORIAN — ROSTER</h1>
+      <div class="grid">${cards}</div>
+      <script>window.onload = () => { window.print(); }<\/script>
+    </body></html>`);
+  win.document.close();
+}
+
 function showToast(msg) {
   const t = document.createElement("div");
   t.className = "fixed bottom-6 right-6 bg-yellow-500 text-black font-bold px-5 py-3 rounded-xl shadow-xl z-50 text-sm transition";
@@ -350,6 +424,13 @@ function applyFilters() {
     return 0;
   });
 
+  lastFilteredChars = result;
+  const countEl = document.getElementById("resultCount");
+  if (countEl) {
+    countEl.textContent = result.length === allCharacters.length
+      ? `${allCharacters.length} characters`
+      : `${result.length} of ${allCharacters.length} characters`;
+  }
   renderCards(result);
 }
 

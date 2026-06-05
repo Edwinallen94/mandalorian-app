@@ -15,7 +15,9 @@
     </header>
 
     <!-- Nav -->
-    <nav class="max-w-5xl mx-auto px-4 mt-6 flex gap-4 justify-end">
+    <nav class="max-w-5xl mx-auto px-4 mt-6 flex gap-4 justify-end items-center flex-wrap">
+      <button onclick="exportJSON()" class="text-gray-400 hover:text-yellow-400 transition text-sm font-semibold">⬇️ Export JSON</button>
+      <button onclick="printCards()" class="text-gray-400 hover:text-yellow-400 transition text-sm font-semibold">🖨️ Print Cards</button>
       <a href="/graph.html" class="text-gray-400 hover:text-yellow-400 transition text-sm font-semibold">🕸️ Relationships</a>
       <a href="/galaxy.html" class="text-gray-400 hover:text-yellow-400 transition text-sm font-semibold">🌌 Galaxy Map</a>
       <a href="/stats.html" class="text-gray-400 hover:text-yellow-400 transition text-sm font-semibold">📊 Stats</a>
@@ -57,6 +59,7 @@
       <button onclick="setSeason(1)" id="season-1" class="px-3 py-1 rounded-full text-xs font-semibold border transition bg-gray-800 text-gray-400 border-gray-600 hover:border-yellow-500 hover:text-yellow-400">S1</button>
       <button onclick="setSeason(2)" id="season-2" class="px-3 py-1 rounded-full text-xs font-semibold border transition bg-gray-800 text-gray-400 border-gray-600 hover:border-yellow-500 hover:text-yellow-400">S2</button>
       <button onclick="setSeason(3)" id="season-3" class="px-3 py-1 rounded-full text-xs font-semibold border transition bg-gray-800 text-gray-400 border-gray-600 hover:border-yellow-500 hover:text-yellow-400">S3</button>
+      <span id="resultCount" class="ml-auto text-gray-500 text-xs"></span>
     </div>
 
     <!-- Add Character Form -->
