@@ -3,6 +3,7 @@ let editingId = null;
 let activeChatCharacterId = null;
 let chatHistory = [];
 let activeAffiliation = null;
+let activeSeason = null;
 
 function renderSkeletons() {
   const grid = document.getElementById("characterGrid");
@@ -58,6 +59,13 @@ function populateModal(c) {
   document.getElementById("modalDescription").textContent =
     c.description || "No description available.";
   document.getElementById("chatCharName").textContent = c.name;
+
+  // Season badges
+  const seasonsList = c.seasons ? c.seasons.split(",").filter(Boolean) : [];
+  const seasonColors = { "1": "bg-blue-900 text-blue-300 border-blue-700", "2": "bg-purple-900 text-purple-300 border-purple-700", "3": "bg-yellow-900 text-yellow-300 border-yellow-700" };
+  document.getElementById("modalSeasons").innerHTML = seasonsList.length
+    ? seasonsList.map(s => `<span class="text-xs font-bold px-2 py-1 rounded-full border ${seasonColors[s] || 'bg-gray-800 text-gray-400 border-gray-600'}">Season ${s}</span>`).join("")
+    : "";
 
   // Threat level bar
   const level = c.threat_level ?? 5;
@@ -152,6 +160,8 @@ function renderCards(characters) {
     const level = c.threat_level ?? 5;
     const pct = (level / 10) * 100;
     const barColor = level >= 9 ? "#ef4444" : level >= 7 ? "#f97316" : level >= 5 ? "#facc15" : "#34d399";
+    const cardSeasons = c.seasons ? c.seasons.split(",").filter(Boolean) : [];
+    const seasonBadges = cardSeasons.map(s => `<span class="text-xs px-1.5 py-0.5 rounded bg-gray-800 text-gray-400 border border-gray-700">S${s}</span>`).join("");
 
     grid.innerHTML += `
       <div onclick="openModal(${c.id})" class="bg-gray-900 border border-gray-700 rounded-xl p-5 hover:border-yellow-500 transition cursor-pointer">
@@ -164,7 +174,10 @@ function renderCards(characters) {
           </div>
         </div>
         <p class="text-gray-400 text-sm mt-1">${c.species || "Unknown species"} · ${c.homeworld || "Unknown homeworld"}</p>
-        <span class="inline-block mt-2 bg-gray-800 text-yellow-300 text-xs px-2 py-1 rounded-full">${c.affiliation || "No affiliation"}</span>
+        <div class="flex items-center gap-2 mt-2 flex-wrap">
+          <span class="bg-gray-800 text-yellow-300 text-xs px-2 py-1 rounded-full">${c.affiliation || "No affiliation"}</span>
+          ${seasonBadges}
+        </div>
         <p class="text-gray-300 text-sm mt-3 mb-3">${c.description || ""}</p>
         <div class="flex items-center gap-2 mt-auto">
           <div class="flex-1 bg-gray-800 rounded-full h-1.5">
@@ -189,6 +202,10 @@ function openEdit(id) {
   const t = c.threat_level ?? 5;
   document.getElementById("fthreat").value = t;
   document.getElementById("threatDisplay").textContent = t;
+  const cs = c.seasons ? c.seasons.split(",") : [];
+  document.getElementById("fseason1").checked = cs.includes("1");
+  document.getElementById("fseason2").checked = cs.includes("2");
+  document.getElementById("fseason3").checked = cs.includes("3");
   document.getElementById("formTitle").textContent = "Edit Character";
   document.getElementById("saveBtn").textContent = "Update Character";
   document.getElementById("addForm").classList.remove("hidden");
@@ -201,6 +218,11 @@ function toggleForm() {
   document.getElementById("fhomeworld").value = "";
   document.getElementById("faffiliation").value = "";
   document.getElementById("fdescription").value = "";
+  document.getElementById("fthreat").value = 5;
+  document.getElementById("threatDisplay").textContent = 5;
+  document.getElementById("fseason1").checked = false;
+  document.getElementById("fseason2").checked = false;
+  document.getElementById("fseason3").checked = false;
   document.getElementById("formTitle").textContent = "Add New Character";
   document.getElementById("saveBtn").textContent = "Save Character";
   document.getElementById("addForm").classList.toggle("hidden");
@@ -214,6 +236,7 @@ async function addCharacter() {
     affiliation: document.getElementById("faffiliation").value,
     description: document.getElementById("fdescription").value,
     threat_level: parseInt(document.getElementById("fthreat").value),
+    seasons: [1, 2, 3].filter(n => document.getElementById(`fseason${n}`).checked),
   };
 
   if (!body.name) return alert("Name is required!");
@@ -292,6 +315,17 @@ function setAffiliation(aff) {
   applyFilters();
 }
 
+function setSeason(s) {
+  activeSeason = s;
+  [null, 1, 2, 3].forEach(n => {
+    const btn = document.getElementById(n === null ? "season-all" : `season-${n}`);
+    if (!btn) return;
+    const active = activeSeason === n;
+    btn.className = `px-3 py-1 rounded-full text-xs font-semibold border transition ${active ? "bg-yellow-500 text-black border-yellow-500" : "bg-gray-800 text-gray-400 border-gray-600 hover:border-yellow-500 hover:text-yellow-400"}`;
+  });
+  applyFilters();
+}
+
 function applyFilters() {
   const q = document.getElementById("searchInput").value.toLowerCase();
   const sort = document.getElementById("sortSelect").value;
@@ -303,7 +337,9 @@ function applyFilters() {
       (c.species && c.species.toLowerCase().includes(q)) ||
       (c.homeworld && c.homeworld.toLowerCase().includes(q));
     const matchesAff = !activeAffiliation || c.affiliation === activeAffiliation;
-    return matchesSearch && matchesAff;
+    const matchesSeason = !activeSeason ||
+      (c.seasons && c.seasons.split(",").includes(String(activeSeason)));
+    return matchesSearch && matchesAff && matchesSeason;
   });
 
   result.sort((a, b) => {

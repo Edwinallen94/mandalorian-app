@@ -17,7 +17,6 @@ db.exec(`
 // Migrate: add threat_level column if it doesn't exist yet
 try {
   db.exec("ALTER TABLE characters ADD COLUMN threat_level INTEGER DEFAULT 5");
-  // Set canon threat levels for the seed characters
   db.exec(`
     UPDATE characters SET threat_level = 9 WHERE name = 'Din Djarin';
     UPDATE characters SET threat_level = 10 WHERE name = 'Grogu';
@@ -25,7 +24,19 @@ try {
     UPDATE characters SET threat_level = 6 WHERE name = 'Greef Karga';
     UPDATE characters SET threat_level = 8 WHERE name = 'Cara Dune';
   `);
-} catch {} // column already exists, skip
+} catch {}
+
+// Migrate: add seasons column if it doesn't exist yet
+try {
+  db.exec("ALTER TABLE characters ADD COLUMN seasons TEXT DEFAULT ''");
+  db.exec(`
+    UPDATE characters SET seasons = '1,2,3' WHERE name = 'Din Djarin';
+    UPDATE characters SET seasons = '1,2,3' WHERE name = 'Grogu';
+    UPDATE characters SET seasons = '2,3'   WHERE name = 'Bo-Katan Kryze';
+    UPDATE characters SET seasons = '1,2,3' WHERE name = 'Greef Karga';
+    UPDATE characters SET seasons = '1,2'   WHERE name = 'Cara Dune';
+  `);
+} catch {}
 
 // Seed some starter characters if the table is empty
 const count = db.prepare("SELECT COUNT(*) as count FROM characters").get();
